@@ -217,7 +217,7 @@ class TechJob extends Component
         $job = $this->job;
 
         if ($this->amountPaid === '' && $job->status !== 'completed') {
-            $this->amountPaid = (string) $job->amountDue();
+            $this->amountPaid = (string) $job->balanceDue();
         }
 
         return view('livewire.tech-job', ['job' => $job]);

@@ -6,6 +6,7 @@ Built so far:
 
 - **Phase 1 (MVP)**: inquiry form, price tables, instant estimate, admin booking, job orders, SMS confirmation.
 - **Phase 2**: customer self-booking from the quote link, technician mobile view, on-site charges approved by customer signature, completion signature and receipt.
+- **Phase 3**: cleaning reminders by SMS, online deposits (PayMongo: GCash, Maya, card), a customer portal with SMS-code sign-in, and an admin reports page.
 
 ## Run it locally
 
@@ -18,10 +19,12 @@ npm run build
 php artisan migrate --seed
 php artisan storage:link
 php artisan serve
+php artisan schedule:work   # sends cleaning reminders daily at 9am (in production, use a cron entry for schedule:run)
 ```
 
 - Public site and inquiry form: http://localhost:8000
 - Admin panel: http://localhost:8000/admin (seeded local account: `admin@example.com` / `password`)
+- Customer portal: http://localhost:8000/account (sign in with a customer's phone; the code is in the SMS log while `SMS_DRIVER=log`)
 - Technician app: http://localhost:8000/tech (seeded local accounts: `juan@example.com`, `mark@example.com`, `rico@example.com`, password `password`)
 
 The seeded passwords are for local testing only. Change them before going live. SMS links use `APP_URL`, so set it to the public address of the site.
@@ -36,7 +39,10 @@ Run the tests with `php artisan test`.
 | 2. Quote | Admin > Inquiries > **Create quote** | Builds a draft quote from the price tables. Lines and totals are saved on the quote, so later price changes don't touch it. Admin can add add-ons or edit lines, then **Send by SMS**. |
 | 3. Booking | Customer: quote link `/quote/{token}`, or Admin > Quote > **Book job** | The customer picks an open half-day slot and accepts. Each slot holds as many jobs as there are active technicians (override with `BUSINESS_JOBS_PER_SLOT`); Sundays are closed. The office assigns a technician. |
 | 4. Job order | Technician: `/tech` on their phone | Today's and upcoming jobs, call and map buttons, checklist, before/after photos, on-site parts and labor. New charges stay pending until the customer signs to approve them. |
+| 3a. Deposit | Quote page, right after self-booking | If `BUSINESS_DEPOSIT_PERCENT` is above 0, the customer goes to checkout for that share of the quote. The rest is collected on site. |
 | 5. Payment | Technician: **Complete job**, or Admin > Job order > **Complete and record payment** | Cash, GCash or Maya, amount received, customer signature. Unapproved charges are dropped. The customer gets a receipt link by SMS (`/receipt/{token}`, printable). |
+
+| 6. Follow-up | Daily `reminders:send` | When a job that included cleaning is completed, a reminder is set for 4 months later (`BUSINESS_CLEANING_REMINDER_MONTHS`, or the customer's own 3 to 6 month choice). On the due date the customer gets an SMS with a 14-day signed link that signs them in and opens the form pre-filled with their units. Booking again closes the reminder. |
 
 Technician logins are linked in Admin > Technicians (*Login for the technician app*). Technicians can only see their own jobs and cannot open the admin panel. Signatures are stored on the private disk and only shown on the receipt.
 
@@ -63,6 +69,21 @@ quote = base price (service × unit type × HP) + add-ons + travel fee − disco
 - `SMS_DRIVER=log` (default): messages go to `storage/logs/laravel.log`.
 - `SMS_DRIVER=semaphore`: sends through [Semaphore](https://semaphore.co). Set `SEMAPHORE_API_KEY` and `SMS_SENDER_NAME`.
 
+### Online deposits
+
+`app/Services/Payments/`. Paid deposits show on the job order, the technician's screen (as "Collect on site"), the receipt and Admin > Online payments.
+
+- `PAYMENTS_DRIVER=fake` (default): a local test checkout at `/pay/test/{token}` where you simulate paying. It returns 404 in production.
+- `PAYMENTS_DRIVER=paymongo`: [PayMongo Checkout](https://developers.paymongo.com/reference/create-a-checkout). Set `PAYMONGO_SECRET_KEY`, create a webhook for `checkout_session.payment.paid` pointing at `https://your-site/webhooks/paymongo`, and put its secret in `PAYMONGO_WEBHOOK_SECRET`. The webhook signature and timestamp are checked, and repeat deliveries are ignored. This driver is covered by tests with a faked API but has not been run against PayMongo yet, so try it with test keys first.
+
+### Customer portal
+
+`/account`. Customers don't have passwords. They enter their phone number and get a 6-digit code by SMS (valid 10 minutes, 5 tries, 3 requests per 10 minutes). The form gives the same answer for unknown numbers. Signed in, they see upcoming jobs (with a deposit button if one is unpaid), open quotes, past jobs with receipts, and can change or turn off cleaning reminders.
+
+### Reports
+
+Admin > Reports. Pick a period (this month, last month, last 90 days, this year, or custom dates). It shows money collected (on site and online, counted on the day received), jobs completed, average job value, how many inquiries were booked, money collected per week (chart and table), services on completed jobs, and a technician breakdown.
+
 ### Shop details
 
 Name, phone, Messenger link, hours and service area shown on the public site come from `config/business.php` (`APP_NAME`, `BUSINESS_PHONE`, `BUSINESS_MESSENGER_URL`, `BUSINESS_HOURS`, `BUSINESS_SERVICE_AREA` in `.env`). The current values are placeholders.
@@ -77,9 +98,10 @@ The public site follows the design system generated with the ui-ux-pro-max skill
 |---|---|
 | One shop or multi-tenant? | One shop. |
 | Customer self-booking? | Yes from Phase 2, through the quote link after the admin has reviewed the quote. The admin can still book for the customer. |
-| Cleaning as a service? | Yes, General and Chemical cleaning are seeded and flagged for future reminders. |
+| Cleaning as a service? | Yes. General and Chemical cleaning are seeded and flagged as cleaning, which drives the reminders. |
 | Parts inventory? | Not tracked. On-site parts are free-text lines on the job order. |
 
-## Next phases
+## Not built yet
 
-- **Phase 3**: cleaning reminders every 3 to 6 months, online deposits, reports, customer portal.
+- Refunds or cancelling a paid deposit (do it in the PayMongo dashboard, then cancel the job here).
+- Deposits on bookings made by the admin. Only customer self-bookings ask for one.

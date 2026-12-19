@@ -42,11 +42,12 @@ class EditJobOrder extends EditRecord
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('success')
                 ->visible(fn () => in_array($this->record->status, ['scheduled', 'in_progress']))
-                ->fillForm(fn () => ['amount_paid' => $this->record->amountDue(), 'payment_method' => 'cash'])
+                ->fillForm(fn () => ['amount_paid' => $this->record->balanceDue(), 'payment_method' => 'cash'])
                 ->modalDescription('Unapproved on-site charges are dropped. The customer gets a receipt link by SMS.')
                 ->schema([
                     Select::make('payment_method')->options(JobOrder::PAYMENT_METHODS)->required(),
-                    TextInput::make('amount_paid')->numeric()->prefix('₱')->required(),
+                    TextInput::make('amount_paid')->label('Amount collected on site')->numeric()->prefix('₱')->required()
+                        ->helperText(fn () => $this->record->depositPaid() > 0 ? 'Online deposit of ₱'.number_format($this->record->depositPaid(), 2).' already paid.' : null),
                 ])
                 ->action(function (array $data, JobService $jobs) {
                     $jobs->complete($this->record, $data['payment_method'], (float) $data['amount_paid']);

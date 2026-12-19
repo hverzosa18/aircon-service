@@ -140,7 +140,7 @@
             @if ($pending->isNotEmpty())
                 <form wire:submit="approveExtras" class="mt-5 rounded-xl border-2 border-accent/40 bg-orange-50/50 p-4">
                     <h3 class="font-heading font-semibold text-foreground">Customer approval</h3>
-                    <p class="mt-1 text-sm">Hand the phone to the customer. Extra charges: <span class="font-semibold tabular-nums">₱{{ number_format($pendingTotal, 2) }}</span>. New total due: <span class="font-semibold tabular-nums">₱{{ number_format($job->amountDue() + $pendingTotal, 2) }}</span>.</p>
+                    <p class="mt-1 text-sm">Hand the phone to the customer. Extra charges: <span class="font-semibold tabular-nums">₱{{ number_format($pendingTotal, 2) }}</span>. New total: <span class="font-semibold tabular-nums">₱{{ number_format($job->amountDue() + $pendingTotal, 2) }}</span>.</p>
                     <div class="mt-3">
                         <label for="approver" class="field-label">Customer name</label>
                         <input id="approver" type="text" wire:model="approverName" class="field">
@@ -162,7 +162,10 @@
         <dl class="mt-3 space-y-1 text-sm">
             <div class="flex justify-between"><dt class="text-muted-foreground">Quoted</dt><dd class="tabular-nums">₱{{ number_format($job->quoted_total, 2) }}</dd></div>
             <div class="flex justify-between"><dt class="text-muted-foreground">Approved extras</dt><dd class="tabular-nums">₱{{ number_format($job->extra_total, 2) }}</dd></div>
-            <div class="flex justify-between border-t border-border pt-2 text-base"><dt class="font-heading font-semibold text-foreground">Total due</dt><dd class="font-heading text-xl font-bold text-foreground tabular-nums">₱{{ number_format($job->amountDue(), 2) }}</dd></div>
+            @if ($job->depositPaid() > 0)
+                <div class="flex justify-between"><dt class="text-muted-foreground">Deposit paid online</dt><dd class="tabular-nums text-success">−₱{{ number_format($job->depositPaid(), 2) }}</dd></div>
+            @endif
+            <div class="flex justify-between border-t border-border pt-2 text-base"><dt class="font-heading font-semibold text-foreground">{{ $job->depositPaid() > 0 ? 'Collect on site' : 'Total due' }}</dt><dd class="font-heading text-xl font-bold text-foreground tabular-nums">₱{{ number_format($job->balanceDue(), 2) }}</dd></div>
         </dl>
 
         @if ($job->status === 'completed')

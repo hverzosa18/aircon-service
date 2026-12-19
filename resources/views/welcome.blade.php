@@ -7,6 +7,7 @@
                 {{ config('business.name') }}
             </a>
             <nav class="flex items-center gap-2" aria-label="Contact">
+                <a href="{{ route('portal.account') }}" class="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-foreground hover:bg-muted sm:inline-flex">My bookings</a>
                 <a href="tel:{{ preg_replace('/\D/', '', config('business.phone')) }}" class="btn-ghost hidden sm:inline-flex">
                     <x-lucide name="phone" class="size-4" /> {{ config('business.phone') }}
                 </a>

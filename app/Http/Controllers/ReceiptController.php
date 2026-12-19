@@ -11,7 +11,7 @@ class ReceiptController extends Controller
     {
         abort_unless($job->status === 'completed' && $job->receipt_number, 404);
 
-        $job->load(['customer', 'technician', 'quote.lines', 'extras' => fn ($q) => $q->where('approved', true)]);
+        $job->load(['customer', 'technician', 'quote.lines', 'payments', 'extras' => fn ($q) => $q->where('approved', true)]);
 
         return view('receipt', [
             'job' => $job,

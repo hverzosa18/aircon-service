@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    'payments' => [
+        'driver' => env('PAYMENTS_DRIVER', 'fake'), // fake (local testing) or paymongo
+        'paymongo_secret_key' => env('PAYMONGO_SECRET_KEY'),
+        'paymongo_webhook_secret' => env('PAYMONGO_WEBHOOK_SECRET'),
+        'paymongo_methods' => explode(',', env('PAYMONGO_METHODS', 'gcash,paymaya,card')),
+    ],
+
     'sms' => [
         'driver' => env('SMS_DRIVER', 'log'), // log or semaphore
         'semaphore_key' => env('SEMAPHORE_API_KEY'),

@@ -9,6 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -38,6 +39,10 @@ class CustomerResource extends Resource
             Select::make('travel_zone_id')->relationship('travelZone', 'name')->label('Travel zone'),
             TextInput::make('address')->columnSpanFull(),
             Textarea::make('notes')->columnSpanFull(),
+            Select::make('reminder_interval_months')->label('Cleaning reminder every')
+                ->options([3 => '3 months', 4 => '4 months', 5 => '5 months', 6 => '6 months'])
+                ->placeholder('Shop default ('.config('business.cleaning_reminder_months').' months)'),
+            Toggle::make('reminders_opt_out')->label('No cleaning reminders')->inline(false),
         ];
     }
 

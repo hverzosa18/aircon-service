@@ -10,6 +10,21 @@ class Customer extends Model
 {
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['reminders_opt_out' => 'boolean', 'reminder_interval_months' => 'integer'];
+    }
+
+    protected static function booted(): void
+    {
+        // Opting out (from the portal or the admin) stops reminders already scheduled.
+        static::saved(function (Customer $customer) {
+            if ($customer->wasChanged('reminders_opt_out') && $customer->reminders_opt_out) {
+                $customer->reminders()->whereIn('status', ['pending', 'sent'])->update(['status' => 'cancelled']);
+            }
+        });
+    }
+
     public function travelZone(): BelongsTo
     {
         return $this->belongsTo(TravelZone::class);
@@ -28,6 +43,11 @@ class Customer extends Model
     public function jobOrders(): HasMany
     {
         return $this->hasMany(JobOrder::class);
+    }
+
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
     }
 
     public function isRepeat(): bool

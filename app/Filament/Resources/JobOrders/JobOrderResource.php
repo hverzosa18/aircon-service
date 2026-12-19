@@ -68,6 +68,8 @@ class JobOrderResource extends Resource
             Section::make('Amount due')->columnSpan(1)->schema([
                 TextEntry::make('quoted_total')->label('Quoted')->money('PHP'),
                 TextEntry::make('extra_total')->label('Approved extras')->money('PHP'),
+                TextEntry::make('deposit')->label('Deposit paid online')
+                    ->state(fn (?JobOrder $record) => $record ? '₱'.number_format($record->depositPaid(), 2) : '—'),
                 TextEntry::make('due')->label('Total due')->weight('bold')->size('lg')
                     ->state(fn (?JobOrder $record) => $record ? '₱'.number_format($record->amountDue(), 2) : '—'),
                 TextEntry::make('confirmation_sent_at')->label('SMS confirmation')->since()->placeholder('Not sent'),

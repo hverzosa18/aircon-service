@@ -60,6 +60,7 @@ class PricingEngine
                 sprintf('%s%s - %s %sHP', $service->name, $service->is_diagnostic ? ' (diagnostic fee)' : '', $unit->name, $this->hp($item['horsepower'])),
                 $qty,
                 $price,
+                $service->id,
             );
         }
 

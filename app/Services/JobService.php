@@ -9,7 +9,7 @@ use RuntimeException;
 
 class JobService
 {
-    public function __construct(private SmsSender $sms) {}
+    public function __construct(private SmsSender $sms, private ReminderService $reminders) {}
 
     public function start(JobOrder $job): void
     {
@@ -57,6 +57,8 @@ class JobService
         });
 
         $job->loadMissing('customer');
+        $this->reminders->scheduleAfter($job->fresh());
+
         $this->sms->send(
             $job->customer->phone,
             sprintf(

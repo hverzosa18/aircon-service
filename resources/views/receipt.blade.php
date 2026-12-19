@@ -65,8 +65,14 @@
                         <th scope="row" colspan="2" class="pt-4 pr-4 text-right font-heading font-semibold text-foreground">Total</th>
                         <td class="pt-4 text-right font-heading text-lg font-bold text-foreground tabular-nums">₱{{ number_format($job->amountDue(), 2) }}</td>
                     </tr>
+                    @foreach ($job->payments->where('status', 'paid') as $payment)
+                        <tr>
+                            <th scope="row" colspan="2" class="pt-1 pr-4 text-right font-normal text-muted-foreground">Online {{ $payment->kind }} ({{ $payment->paid_at?->format('M j') }}{{ $payment->method ? ', '.$payment->methodLabel() : '' }})</th>
+                            <td class="pt-1 text-right tabular-nums">₱{{ number_format($payment->amount, 2) }}</td>
+                        </tr>
+                    @endforeach
                     <tr>
-                        <th scope="row" colspan="2" class="pt-1 pr-4 text-right font-normal text-muted-foreground">Paid via {{ \App\Models\JobOrder::PAYMENT_METHODS[$job->payment_method] ?? $job->payment_method }}</th>
+                        <th scope="row" colspan="2" class="pt-1 pr-4 text-right font-normal text-muted-foreground">Paid on site via {{ \App\Models\JobOrder::PAYMENT_METHODS[$job->payment_method] ?? $job->payment_method }}</th>
                         <td class="pt-1 text-right tabular-nums">₱{{ number_format($job->amount_paid, 2) }}</td>
                     </tr>
                 </tfoot>

@@ -13,4 +13,10 @@ return [
     'jobs_per_slot' => env('BUSINESS_JOBS_PER_SLOT'),
     'closed_days' => [0],
     'booking_lead_days' => (int) env('BUSINESS_BOOKING_LEAD_DAYS', 1),
+
+    // Cleaning reminders: months after a completed cleaning job (customers can have their own interval).
+    'cleaning_reminder_months' => (int) env('BUSINESS_CLEANING_REMINDER_MONTHS', 4),
+
+    // Online deposit asked when a customer self-books, as a percent of the quote. 0 turns deposits off.
+    'deposit_percent' => (float) env('BUSINESS_DEPOSIT_PERCENT', 0),
 ];

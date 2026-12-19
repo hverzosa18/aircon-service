@@ -10,6 +10,7 @@ use App\Models\TravelZone;
 use App\Models\UnitType;
 use App\Services\PricingEngine;
 use App\Services\PricingResult;
+use App\Support\Portal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +55,28 @@ class InquiryForm extends Component
     {
         $this->addItem();
         $this->preferred_date = today()->addDay()->toDateString();
+
+        // Signed-in customers: fill in their details, and their units when booking again.
+        if ($customer = Portal::customer()) {
+            $this->name = $customer->name;
+            $this->phone = $customer->phone;
+            $this->email = (string) $customer->email;
+            $this->address = (string) $customer->address;
+            $this->travel_zone_id = $customer->travel_zone_id ? (string) $customer->travel_zone_id : null;
+
+            $last = $customer->inquiries()->with('items')->latest()->first();
+            $cleaning = ServiceType::active()->where('is_cleaning', true)->value('id');
+
+            if (request()->boolean('repeat') && $last?->items->isNotEmpty()) {
+                $this->items = $last->items->map(fn ($item) => [
+                    'service_type_id' => (string) ($item->serviceType?->is_cleaning || ! $cleaning ? $item->service_type_id : $cleaning),
+                    'unit_type_id' => (string) $item->unit_type_id,
+                    'horsepower' => (string) (float) $item->horsepower,
+                    'quantity' => $item->quantity,
+                    'brand' => (string) $item->brand,
+                ])->values()->all();
+            }
+        }
     }
 
     public function addItem(): void

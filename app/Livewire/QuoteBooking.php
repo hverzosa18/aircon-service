@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Inquiry;
 use App\Models\Quote;
 use App\Services\BookingSlots;
+use App\Services\Payments\PaymentService;
 use App\Services\QuoteService;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
@@ -44,7 +45,17 @@ class QuoteBooking extends Component
         $this->resetErrorBag();
     }
 
-    public function book(QuoteService $quotes, BookingSlots $slots): void
+    #[Computed]
+    public function depositAmount(): ?float
+    {
+        $payments = app(PaymentService::class);
+
+        return $payments->depositsEnabled()
+            ? round((float) $this->quote->total * (float) config('business.deposit_percent') / 100)
+            : null;
+    }
+
+    public function book(QuoteService $quotes, BookingSlots $slots, PaymentService $payments): void
     {
         $quote = $this->quote;
 
@@ -76,6 +87,11 @@ class QuoteBooking extends Component
         }
 
         unset($this->quote, $this->days);
+
+        // Send the customer straight to the deposit checkout if deposits are on.
+        if ($payment = $payments->requestDeposit($this->quote->jobOrder)) {
+            $this->redirect($payment->checkout_url);
+        }
     }
 
     public function decline(): void

@@ -14,11 +14,12 @@ class PricingResult
 
     public bool $promoInvalid = false;
 
-    public function addLine(string $type, string $description, float $quantity, float $unitPrice): void
+    public function addLine(string $type, string $description, float $quantity, float $unitPrice, ?int $serviceTypeId = null): void
     {
         $amount = round($quantity * $unitPrice, 2);
 
         $this->lines[] = [
+            'service_type_id' => $serviceTypeId,
             'type' => $type,
             'description' => $description,
             'quantity' => $quantity,

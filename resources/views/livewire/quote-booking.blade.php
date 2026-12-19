@@ -24,6 +24,16 @@
                                 <div class="flex gap-2"><dt class="text-muted-foreground">Technician</dt><dd class="font-semibold">{{ $job->technician->name }}</dd></div>
                             @endif
                         </dl>
+                        @php($deposit = $job->payments()->where('kind', 'deposit')->latest('id')->first())
+                        @if ($deposit?->status === 'paid')
+                            <p class="mt-4 flex items-center gap-2 text-sm font-semibold text-success"><x-lucide name="check" class="size-4" /> Deposit of ₱{{ number_format($deposit->amount, 2) }} received</p>
+                        @elseif ($deposit?->status === 'pending' && $job->status !== 'completed')
+                            @if (request()->boolean('paid'))
+                                <p class="mt-4 text-sm" role="status">Thanks! We're confirming your payment. This page updates once it clears.</p>
+                            @endif
+                            <p class="mt-4 text-sm">A ₱{{ number_format($deposit->amount, 2) }} deposit secures your slot. The rest is paid after the job.</p>
+                            <a href="{{ $deposit->checkout_url }}" class="btn-accent mt-3">Pay deposit with GCash, Maya or card</a>
+                        @endif
                         @if ($job->status === 'completed' && $job->receipt_number)
                             <a href="{{ $job->receiptUrl() }}" class="btn-primary mt-5">View receipt</a>
                         @else
@@ -73,7 +83,7 @@
                             <p class="truncate font-semibold">{{ \Illuminate\Support\Carbon::parse($date)->format('D, M j') }}, {{ $period }}</p>
                             <p class="text-muted-foreground tabular-nums">₱{{ number_format($quote->total, 2) }}</p>
                         </div>
-                        <button type="button" wire:click="book" class="btn-accent shrink-0" wire:loading.attr="disabled" wire:target="book">Accept and book</button>
+                        <button type="button" wire:click="book" class="btn-accent shrink-0" wire:loading.attr="disabled" wire:target="book">{{ $this->depositAmount ? 'Book and pay deposit' : 'Accept and book' }}</button>
                     </div>
                     @error('period') <p class="field-error mx-auto max-w-xl" role="alert">{{ $message }}</p> @enderror
                 </div>
@@ -113,10 +123,16 @@
                         <p class="mt-4 text-sm">Selected: <span class="font-semibold">{{ \Illuminate\Support\Carbon::parse($date)->format('D, M j') }}, {{ $period }}</span></p>
                     @endif
                     <button type="button" wire:click="book" class="btn-accent mt-4 w-full" wire:loading.attr="disabled" wire:target="book" @disabled(! $date || ! $period)>
-                        <span wire:loading.remove wire:target="book">Accept and book</span>
+                        <span wire:loading.remove wire:target="book">{{ $this->depositAmount ? 'Accept and pay deposit' : 'Accept and book' }}</span>
                         <span wire:loading.flex wire:target="book" class="items-center gap-2"><x-lucide name="loader" class="size-4 animate-spin" /> Booking…</span>
                     </button>
-                    <p class="mt-3 text-center text-xs text-muted-foreground">Pay after the job: cash, GCash or Maya.</p>
+                    <p class="mt-3 text-center text-xs text-muted-foreground">
+                        @if ($this->depositAmount)
+                            ₱{{ number_format($this->depositAmount, 2) }} deposit online now (GCash, Maya or card). The rest after the job.
+                        @else
+                            Pay after the job: cash, GCash or Maya.
+                        @endif
+                    </p>
                     <button type="button" wire:click="decline" wire:confirm="Decline this quote?" class="mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center text-sm font-semibold text-muted-foreground underline-offset-4 hover:underline">Decline quote</button>
                 @endif
             </div>

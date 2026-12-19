@@ -62,6 +62,27 @@ class JobOrder extends Model
         return route('receipt.show', $this->token);
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function depositPaid(): float
+    {
+        return (float) $this->payments()->where('status', 'paid')->sum('amount');
+    }
+
+    /** What is still owed on site after any online deposit. */
+    public function balanceDue(): float
+    {
+        return max(0, round($this->amountDue() - $this->depositPaid(), 2));
+    }
+
+    public function includesCleaning(): bool
+    {
+        return (bool) $this->quote?->lines()->whereHas('serviceType', fn ($q) => $q->where('is_cleaning', true))->exists();
+    }
+
     public function pendingExtras(): HasMany
     {
         return $this->extras()->where('approved', false);

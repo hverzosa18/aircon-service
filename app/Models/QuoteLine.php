@@ -24,6 +24,11 @@ class QuoteLine extends Model
         });
     }
 
+    public function serviceType(): BelongsTo
+    {
+        return $this->belongsTo(ServiceType::class);
+    }
+
     public function quote(): BelongsTo
     {
         return $this->belongsTo(Quote::class);

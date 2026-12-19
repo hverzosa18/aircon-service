@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class QuoteService
 {
-    public function __construct(private PricingEngine $pricing, private SmsSender $sms) {}
+    public function __construct(private PricingEngine $pricing, private SmsSender $sms, private ReminderService $reminders) {}
 
     /** Turn an inquiry into a draft quote, freezing today's prices as a snapshot. */
     public function createFromInquiry(Inquiry $inquiry): Quote
@@ -85,6 +85,7 @@ class QuoteService
 
             $quote->update(['status' => 'accepted']);
             $quote->inquiry?->update(['status' => 'booked']);
+            $this->reminders->markBooked($quote->customer);
 
             return $job;
         });
