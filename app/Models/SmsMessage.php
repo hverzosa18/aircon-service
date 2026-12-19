@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class SmsMessage extends Model
 {
+    public const STATUSES = ['queued' => 'Queued', 'sent' => 'Sent', 'failed' => 'Failed'];
+
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['sent_at' => 'datetime'];
+    }
 
     public function related(): MorphTo
     {

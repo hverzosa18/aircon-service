@@ -73,6 +73,10 @@ return [
     |
     */
 
+    // Backups (php artisan app:backup): optional disk to copy each backup to, and how many to keep locally.
+    'backup_disk' => env('BACKUP_DISK'),
+    'backup_keep' => (int) env('BACKUP_KEEP', 14),
+
     'links' => [
         public_path('storage') => storage_path('app/public'),
     ],

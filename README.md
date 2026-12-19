@@ -8,6 +8,7 @@ Built so far:
 - **Phase 2**: customer self-booking from the quote link, technician mobile view, on-site charges approved by customer signature, completion signature and receipt.
 - **Phase 3**: cleaning reminders by SMS, online deposits (PayMongo: GCash, Maya, card), a customer portal with SMS-code sign-in, and an admin reports page.
 - **Phase 4**: rescheduling and cancelling (customer and office), deposit links for office bookings, and refunds.
+- **Go-live prep**: shop settings in the admin, queued SMS with retries and an SMS log, a readiness check, nightly backups, security headers, error pages. **To deploy, follow [DEPLOY.md](DEPLOY.md).**
 
 ## Run it locally
 
@@ -20,8 +21,11 @@ npm run build
 php artisan migrate --seed
 php artisan storage:link
 php artisan serve
-php artisan schedule:work   # sends cleaning reminders daily at 9am (in production, use a cron entry for schedule:run)
+php artisan queue:work      # sends SMS (they wait in the SMS log as "Queued" until a worker runs)
+php artisan schedule:work   # reminders, nightly backup, health heartbeat
 ```
+
+Set `QUEUE_CONNECTION=sync` in `.env` if you'd rather not run a worker locally.
 
 - Public site and inquiry form: http://localhost:8000
 - Admin panel: http://localhost:8000/admin (seeded local account: `admin@example.com` / `password`)
@@ -67,6 +71,8 @@ quote = base price (service × unit type × HP) + add-ons + travel fee − disco
 
 `app/Services/Sms/SmsSender.php`. Every message is stored in `sms_messages`.
 
+Messages are recorded first and sent by the queue worker, with 3 retries over about 12 minutes. Admin > Settings > SMS log lists every message (sign-in codes hidden) and can resend failed ones.
+
 - `SMS_DRIVER=log` (default): messages go to `storage/logs/laravel.log`.
 - `SMS_DRIVER=semaphore`: sends through [Semaphore](https://semaphore.co). Set `SEMAPHORE_API_KEY` and `SMS_SENDER_NAME`.
 
@@ -99,9 +105,18 @@ quote = base price (service × unit type × HP) + add-ons + travel fee − disco
 
 Admin > Reports. Pick a period (this month, last month, last 90 days, this year, or custom dates). It shows money collected (on site and online, counted on the day received), jobs completed, average job value, how many inquiries were booked, money collected per week (chart and table), services on completed jobs, and a technician breakdown.
 
-### Shop details
+### Shop settings
 
-Name, phone, Messenger link, hours and service area shown on the public site come from `config/business.php` (`APP_NAME`, `BUSINESS_PHONE`, `BUSINESS_MESSENGER_URL`, `BUSINESS_HOURS`, `BUSINESS_SERVICE_AREA` in `.env`). The current values are placeholders.
+Admin > Settings > Shop settings: name, phone, Messenger link, hours, service area, slots, closed days, change cutoff, deposit percent and reminder interval. Saved values override `config/business.php` and its `.env` defaults (`app/Support/ShopSettings.php`).
+
+### Operations commands
+
+| Command | What it does |
+|---|---|
+| `php artisan app:check` | Lists what still needs setting up for production (also shown on the admin dashboard). Exits with an error while anything must be fixed. |
+| `php artisan app:create-admin` | Creates or resets an admin login. |
+| `php artisan app:backup` | Zips the database, signatures and photos into `storage/app/backups`. Runs nightly at 2am. |
+| `php artisan reminders:send` | Sends due cleaning reminders. Runs daily at 9am. |
 
 ## Design
 

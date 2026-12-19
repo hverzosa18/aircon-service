@@ -16,10 +16,16 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::firstOrCreate(
-            ['email' => 'admin@example.com'],
-            ['name' => 'Admin', 'password' => 'password'],
-        );
+        // Demo logins with the password "password" are for local testing only.
+        // In production, create the real admin with: php artisan app:create-admin
+        $demoLogins = ! app()->isProduction();
+
+        if ($demoLogins) {
+            User::firstOrCreate(
+                ['email' => 'admin@example.com'],
+                ['name' => 'Admin', 'password' => 'password'],
+            );
+        }
 
         $services = collect([
             ['name' => 'General cleaning', 'slug' => 'cleaning', 'is_cleaning' => true, 'description' => 'Filter, coil and drain cleaning with test run.'],
@@ -87,7 +93,11 @@ class DatabaseSeeder extends Seeder
             Discount::updateOrCreate(['name' => $discount['name']], $discount);
         }
 
-        // Local test logins for the technician app (/tech). Change before going live.
+        // Sample technicians with local test logins for the technician app (/tech).
+        if (! $demoLogins) {
+            return;
+        }
+
         foreach (['Juan Dela Cruz' => 'juan', 'Mark Santos' => 'mark', 'Rico Reyes' => 'rico'] as $name => $handle) {
             $user = User::firstOrCreate(
                 ['email' => "{$handle}@example.com"],

@@ -26,14 +26,14 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName(config('app.name'))
+            ->brandName(fn () => config('business.name'))
             ->colors([
                 'primary' => Color::hex('#1E40AF'),
                 'warning' => Color::hex('#EA580C'),
                 'gray' => Color::Slate,
             ])
             ->font('Open Sans')
-            ->navigationGroups(['Operations', 'Pricing'])
+            ->navigationGroups(['Operations', 'Pricing', 'Settings'])
             ->sidebarCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
