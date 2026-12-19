@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class JobOrder extends Model
+{
+    public const STATUSES = [
+        'scheduled' => 'Scheduled',
+        'in_progress' => 'In progress',
+        'completed' => 'Completed',
+        'cancelled' => 'Cancelled',
+    ];
+
+    public const PAYMENT_METHODS = ['cash' => 'Cash', 'gcash' => 'GCash', 'maya' => 'Maya'];
+
+    public const DEFAULT_CHECKLIST = [
+        'Check unit operation before work',
+        'Photo of unit before work',
+        'Clean filters and coils',
+        'Check refrigerant pressure',
+        'Test run after work',
+        'Photo of unit after work',
+    ];
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'scheduled_date' => 'date',
+            'checklist' => 'array',
+            'quoted_total' => 'decimal:2',
+            'extra_total' => 'decimal:2',
+            'amount_paid' => 'decimal:2',
+            'paid_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'confirmation_sent_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (JobOrder $job) {
+            $job->number ??= 'JO-'.now()->format('ym').'-'.str_pad((string) (static::max('id') + 1), 4, '0', STR_PAD_LEFT);
+            $job->checklist ??= collect(self::DEFAULT_CHECKLIST)
+                ->map(fn ($task) => ['task' => $task, 'done' => false])
+                ->all();
+        });
+    }
+
+    public function quote(): BelongsTo
+    {
+        return $this->belongsTo(Quote::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function technician(): BelongsTo
+    {
+        return $this->belongsTo(Technician::class);
+    }
+
+    public function extras(): HasMany
+    {
+        return $this->hasMany(JobOrderExtra::class);
+    }
+
+    public function refreshExtraTotal(): void
+    {
+        $this->extra_total = $this->extras()->where('approved', true)->sum('amount');
+        $this->save();
+    }
+
+    public function amountDue(): float
+    {
+        return (float) $this->quoted_total + (float) $this->extra_total;
+    }
+}

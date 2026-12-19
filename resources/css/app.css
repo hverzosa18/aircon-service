@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Design system: "Aircon Service" from ui-ux-pro-max (Flat design, Trust & Authority + Conversion).
+   See design-system/aircon-service/MASTER.md */
+@theme {
+    --font-sans: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+    --color-primary: #1e40af;
+    --color-primary-hover: #1e3a8a;
+    --color-on-primary: #ffffff;
+    --color-secondary: #3b82f6;
+    /* CTA orange darkened from #EA580C to #C2410C so white text passes 4.5:1 */
+    --color-accent: #c2410c;
+    --color-accent-hover: #9a3412;
+    --color-on-accent: #ffffff;
+    --color-background: #eff6ff;
+    --color-foreground: #1e3a8a;
+    --color-ink: #0f172a;
+    --color-card: #ffffff;
+    --color-muted: #e9eef6;
+    --color-muted-foreground: #475569;
+    --color-border: #bfdbfe;
+    --color-destructive: #dc2626;
+    --color-success: #15803d;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-background text-ink font-sans antialiased;
+        line-height: 1.6;
+    }
+
+    h1, h2, h3 {
+        @apply font-heading text-foreground;
+        text-wrap: balance;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-secondary);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
+
+@utility field-label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+}
+
+@utility field {
+    @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-ink transition-colors duration-150 hover:border-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none;
+
+    &[aria-invalid='true'] {
+        border-color: var(--color-destructive);
+    }
+}
+
+@utility field-error {
+    @apply mt-1.5 text-sm font-medium text-destructive;
+}
+
+@utility btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-heading text-base font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-accent {
+    @apply btn bg-accent text-on-accent hover:bg-accent-hover;
+}
+
+@utility btn-primary {
+    @apply btn bg-primary text-on-primary hover:bg-primary-hover;
+}
+
+@utility btn-ghost {
+    @apply btn border border-border bg-white text-foreground hover:bg-muted;
+}
+
+@utility card {
+    @apply rounded-2xl border border-border bg-card;
+}
