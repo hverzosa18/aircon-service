@@ -25,6 +25,7 @@ Route::get('/quote/{quote:token}', fn (Quote $quote) => view('quote', compact('q
 Route::get('/receipt/{job:token}', ReceiptController::class)->name('receipt.show');
 
 // Online deposits.
+Route::get('/pay/{payment:token}', [PaymentController::class, 'show'])->name('payments.show');
 Route::get('/pay/test/{payment:token}', [PaymentController::class, 'fake'])->name('payments.fake');
 Route::post('/pay/test/{payment:token}', [PaymentController::class, 'fakePay'])->name('payments.fake.pay');
 Route::post('/webhooks/paymongo', [PaymentController::class, 'paymongoWebhook'])->name('webhooks.paymongo');

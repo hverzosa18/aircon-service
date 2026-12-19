@@ -14,6 +14,11 @@ return [
     'closed_days' => [0],
     'booking_lead_days' => (int) env('BUSINESS_BOOKING_LEAD_DAYS', 1),
 
+    // Customers can reschedule or cancel online until this many hours before their slot.
+    'change_cutoff_hours' => (int) env('BUSINESS_CHANGE_CUTOFF_HOURS', 24),
+
+    'timezone' => env('BUSINESS_TIMEZONE', 'Asia/Manila'),
+
     // Cleaning reminders: months after a completed cleaning job (customers can have their own interval).
     'cleaning_reminder_months' => (int) env('BUSINESS_CLEANING_REMINDER_MONTHS', 4),
 

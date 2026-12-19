@@ -46,11 +46,17 @@
                         </div>
                         <x-job-status :status="$job->status" />
                     </div>
-                    @if ($deposit?->status === 'pending' && $deposit->checkout_url)
-                        <a href="{{ $deposit->checkout_url }}" class="btn-accent mt-4">Pay ₱{{ number_format($deposit->amount, 2) }} deposit</a>
-                    @elseif ($deposit?->status === 'paid')
+                    @if ($deposit?->status === 'paid')
                         <p class="mt-3 text-sm font-medium text-success">Deposit of ₱{{ number_format($deposit->amount, 2) }} paid</p>
                     @endif
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @if ($deposit?->status === 'pending')
+                            <a href="{{ route('payments.show', $deposit->token) }}" class="btn-accent">Pay ₱{{ number_format($deposit->amount, 2) }} deposit</a>
+                        @endif
+                        @if ($job->quote && $job->status === 'scheduled')
+                            <a href="{{ $job->quote->publicUrl() }}" class="btn-ghost">Reschedule or cancel</a>
+                        @endif
+                    </div>
                 </div>
             @empty
                 <p class="mt-3 text-muted-foreground">Nothing booked right now.</p>
@@ -63,7 +69,10 @@
                 <div class="card mt-3 flex flex-wrap items-center justify-between gap-3 p-4">
                     <div>
                         <p class="font-semibold">{{ $job->completed_at?->format('M j, Y') ?? $job->scheduled_date->format('M j, Y') }}</p>
-                        <p class="text-sm text-muted-foreground"><span class="font-mono">{{ $job->number }}</span> · ₱{{ number_format($job->amountDue(), 2) }}</p>
+                        <p class="text-sm text-muted-foreground">
+                            <span class="font-mono">{{ $job->number }}</span> ·
+                            @if ($job->status === 'cancelled') Cancelled @else ₱{{ number_format($job->amountDue(), 2) }} @endif
+                        </p>
                     </div>
                     @if ($job->receipt_number)
                         <a href="{{ $job->receiptUrl() }}" class="btn-ghost">Receipt</a>

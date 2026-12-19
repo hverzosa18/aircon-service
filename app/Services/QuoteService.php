@@ -73,6 +73,7 @@ class QuoteService
             }
 
             $job = JobOrder::create([
+                'status' => 'scheduled',
                 'booked_by' => $bookedBy,
                 'quote_id' => $quote->id,
                 'customer_id' => $quote->customer_id,

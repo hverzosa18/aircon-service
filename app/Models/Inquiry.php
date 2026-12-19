@@ -16,6 +16,8 @@ class Inquiry extends Model
 
     public const SLOTS = ['morning' => 'Morning (8am-12nn)', 'afternoon' => 'Afternoon (1pm-5pm)'];
 
+    public const SLOT_STARTS = ['morning' => '08:00', 'afternoon' => '13:00'];
+
     protected $guarded = [];
 
     protected function casts(): array

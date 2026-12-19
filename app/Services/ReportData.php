@@ -37,9 +37,20 @@ class ReportData
         return (float) JobOrder::whereNotNull('paid_at')->whereBetween('paid_at', [$this->from, $this->to])->sum('amount_paid');
     }
 
+    /** Online payments received in the range, including ones refunded later (refunds are subtracted when they happen). */
+    public function receivedOnline(): float
+    {
+        return (float) Payment::whereIn('status', ['paid', 'refunded'])->whereBetween('paid_at', [$this->from, $this->to])->sum('amount');
+    }
+
+    public function refunded(): float
+    {
+        return (float) Payment::where('status', 'refunded')->whereBetween('refunded_at', [$this->from, $this->to])->sum('amount');
+    }
+
     public function collectedOnline(): float
     {
-        return (float) Payment::where('status', 'paid')->whereBetween('paid_at', [$this->from, $this->to])->sum('amount');
+        return $this->receivedOnline() - $this->refunded();
     }
 
     public function collected(): float
@@ -74,10 +85,12 @@ class ReportData
     {
         $onSite = JobOrder::whereNotNull('paid_at')->whereBetween('paid_at', [$this->from, $this->to])->get(['paid_at', 'amount_paid'])
             ->map(fn ($j) => [$j->paid_at, (float) $j->amount_paid]);
-        $online = Payment::where('status', 'paid')->whereBetween('paid_at', [$this->from, $this->to])->get(['paid_at', 'amount'])
+        $online = Payment::whereIn('status', ['paid', 'refunded'])->whereBetween('paid_at', [$this->from, $this->to])->get(['paid_at', 'amount'])
             ->map(fn ($p) => [$p->paid_at, (float) $p->amount]);
+        $refunds = Payment::where('status', 'refunded')->whereBetween('refunded_at', [$this->from, $this->to])->get(['refunded_at', 'amount'])
+            ->map(fn ($p) => [$p->refunded_at, -(float) $p->amount]);
 
-        $byWeek = $onSite->concat($online)
+        $byWeek = $onSite->concat($online)->concat($refunds)
             ->groupBy(fn ($row) => $row[0]->copy()->startOfWeek(Carbon::MONDAY)->toDateString())
             ->map(fn ($rows) => round($rows->sum(fn ($r) => $r[1]), 2));
 

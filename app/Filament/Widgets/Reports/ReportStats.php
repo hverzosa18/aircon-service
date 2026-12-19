@@ -24,7 +24,8 @@ class ReportStats extends StatsOverviewWidget
 
         return [
             Stat::make('Collected', '₱'.number_format($data->collected(), 2))
-                ->description('₱'.number_format($data->collectedOnSite(), 2).' on site · ₱'.number_format($data->collectedOnline(), 2).' online'),
+                ->description('₱'.number_format($data->collectedOnSite(), 2).' on site · ₱'.number_format($data->receivedOnline(), 2).' online'
+                    .($data->refunded() > 0 ? ' · −₱'.number_format($data->refunded(), 2).' refunded' : '')),
             Stat::make('Jobs completed', $data->jobsCompleted()),
             Stat::make('Average job value', '₱'.number_format($data->averageJobValue(), 2))
                 ->description('Quoted plus approved on-site charges'),

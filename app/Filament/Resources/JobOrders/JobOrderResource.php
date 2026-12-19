@@ -59,10 +59,11 @@ class JobOrderResource extends Resource
             Section::make('Schedule')->columnSpan(2)->columns(2)->schema([
                 Select::make('customer_id')->relationship('customer', 'name')->searchable(['name', 'phone'])->preload()->required(),
                 Select::make('technician_id')->relationship('technician', 'name', fn (Builder $query) => $query->where('is_active', true))->label('Technician'),
-                DatePicker::make('scheduled_date')->required(),
-                Select::make('slot')->options(Inquiry::SLOTS)->required(),
+                DatePicker::make('scheduled_date')->required()->disabledOn('edit')
+                    ->helperText(fn (string $operation) => $operation === 'edit' ? 'Use Reschedule to move the job. It texts the customer.' : null),
+                Select::make('slot')->options(Inquiry::SLOTS)->required()->disabledOn('edit'),
                 TextInput::make('address')->columnSpanFull(),
-                Select::make('status')->options(JobOrder::STATUSES)->default('scheduled')->required(),
+                Select::make('status')->options(JobOrder::STATUSES)->default('scheduled')->required()->disabledOn('edit'),
                 Textarea::make('notes')->rows(2)->columnSpanFull(),
             ]),
             Section::make('Amount due')->columnSpan(1)->schema([
@@ -72,6 +73,9 @@ class JobOrderResource extends Resource
                     ->state(fn (?JobOrder $record) => $record ? '₱'.number_format($record->depositPaid(), 2) : '—'),
                 TextEntry::make('due')->label('Total due')->weight('bold')->size('lg')
                     ->state(fn (?JobOrder $record) => $record ? '₱'.number_format($record->amountDue(), 2) : '—'),
+                TextEntry::make('cancelled_at')->label('Cancelled')->dateTime('M j, g:i A')
+                    ->visible(fn (?JobOrder $record) => $record?->status === 'cancelled')
+                    ->helperText(fn (?JobOrder $record) => $record ? trim(($record->cancelled_by === 'customer' ? 'By the customer online' : 'By the office').($record->cancel_reason ? ': '.$record->cancel_reason : '')) : null),
                 TextEntry::make('confirmation_sent_at')->label('SMS confirmation')->since()->placeholder('Not sent'),
                 TextEntry::make('booked_by')->label('Booked by')->badge()->formatStateUsing(fn ($state) => $state === 'customer' ? 'Customer (online)' : 'Office'),
                 TextEntry::make('receipt_number')->label('Receipt')->placeholder('Not issued')

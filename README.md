@@ -7,6 +7,7 @@ Built so far:
 - **Phase 1 (MVP)**: inquiry form, price tables, instant estimate, admin booking, job orders, SMS confirmation.
 - **Phase 2**: customer self-booking from the quote link, technician mobile view, on-site charges approved by customer signature, completion signature and receipt.
 - **Phase 3**: cleaning reminders by SMS, online deposits (PayMongo: GCash, Maya, card), a customer portal with SMS-code sign-in, and an admin reports page.
+- **Phase 4**: rescheduling and cancelling (customer and office), deposit links for office bookings, and refunds.
 
 ## Run it locally
 
@@ -76,6 +77,20 @@ quote = base price (service × unit type × HP) + add-ons + travel fee − disco
 - `PAYMENTS_DRIVER=fake` (default): a local test checkout at `/pay/test/{token}` where you simulate paying. It returns 404 in production.
 - `PAYMENTS_DRIVER=paymongo`: [PayMongo Checkout](https://developers.paymongo.com/reference/create-a-checkout). Set `PAYMONGO_SECRET_KEY`, create a webhook for `checkout_session.payment.paid` pointing at `https://your-site/webhooks/paymongo`, and put its secret in `PAYMONGO_WEBHOOK_SECRET`. The webhook signature and timestamp are checked, and repeat deliveries are ignored. This driver is covered by tests with a faked API but has not been run against PayMongo yet, so try it with test keys first.
 
+### Changing a booking
+
+`app/Services/BookingChanges.php`
+
+- **Customers** can reschedule (to an open slot) or cancel from their quote page until 24 hours before the slot starts (`BUSINESS_CHANGE_CUTOFF_HOURS`; morning slots start at 8am, afternoon at 1pm, Manila time). After that the page tells them to call. The portal links to the quote page.
+- **The office** uses **Reschedule** and **Cancel job** on the job order. The office may book a full slot (it warns first). Date, slot and status can't be edited directly on an existing job, so the customer is always texted.
+- Cancelling frees the slot and stops unpaid deposit links. A paid deposit stays *Paid* and shows as **Refund due**: a badge on Admin > Online payments, a *Refund due* filter, and a **Refund deposit** button on the job.
+
+### Deposits and refunds from the office
+
+- **Ask for deposit** on a scheduled job texts the customer a `/pay/{token}` link for any amount (default: the shop's deposit percent, or 20% if deposits are off for self-booking). The link goes to checkout while unpaid and shows the status afterwards.
+- **Refund** (on the job, or per payment in Online payments) either refunds online through PayMongo's refunds API, or records a refund you already made another way, with its reference. The customer gets an SMS. Refunds need the PayMongo payment ID, which is saved from the webhook. Payments made before this was added must be refunded in the PayMongo dashboard and recorded here.
+- Reports count money on the day it is received and subtract refunds on the day they are made, so past periods don't change.
+
 ### Customer portal
 
 `/account`. Customers don't have passwords. They enter their phone number and get a 6-digit code by SMS (valid 10 minutes, 5 tries, 3 requests per 10 minutes). The form gives the same answer for unknown numbers. Signed in, they see upcoming jobs (with a deposit button if one is unpaid), open quotes, past jobs with receipts, and can change or turn off cleaning reminders.
@@ -103,5 +118,5 @@ The public site follows the design system generated with the ui-ux-pro-max skill
 
 ## Not built yet
 
-- Refunds or cancelling a paid deposit (do it in the PayMongo dashboard, then cancel the job here).
-- Deposits on bookings made by the admin. Only customer self-bookings ask for one.
+- Partial refunds and cancellation fees. Refunds are always the full payment.
+- Rebooking from a cancelled quote. The customer sends a new inquiry instead.

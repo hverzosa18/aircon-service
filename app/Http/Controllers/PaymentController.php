@@ -10,6 +10,18 @@ use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
+    /** Stable link sent by SMS: goes to checkout while unpaid, otherwise shows where the payment stands. */
+    public function show(Request $request, Payment $payment)
+    {
+        $payment->load('jobOrder');
+
+        if ($payment->status === 'pending' && $payment->checkout_url && ! $request->boolean('paid') && $payment->jobOrder->status === 'scheduled') {
+            return redirect()->away($payment->checkout_url);
+        }
+
+        return view('payments.show', ['payment' => $payment]);
+    }
+
     /** Local-only checkout page for the fake gateway. */
     public function fake(Payment $payment)
     {
@@ -25,7 +37,7 @@ class PaymentController extends Controller
         $method = $request->validate(['method' => ['required', 'in:gcash,paymaya,card']])['method'];
         $payments->markPaid($payment, $method);
 
-        return redirect()->to(($payment->jobOrder->quote?->publicUrl() ?? route('home')).'?paid=1');
+        return redirect()->to(($payment->jobOrder->quote?->publicUrl() ?? route('payments.show', $payment->token)).'?paid=1');
     }
 
     private function fakeAllowed(Payment $payment): bool
@@ -54,7 +66,7 @@ class PaymentController extends Controller
             if ($payment) {
                 $method = data_get($session, 'attributes.payments.0.attributes.source.type')
                     ?? data_get($session, 'attributes.payment_method_used');
-                $payments->markPaid($payment, $method);
+                $payments->markPaid($payment, $method, data_get($session, 'attributes.payments.0.id'));
             }
         }
 

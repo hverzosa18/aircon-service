@@ -4,13 +4,36 @@
     <section aria-labelledby="quote-heading">
         <p class="text-sm font-semibold text-muted-foreground">Quote <span class="font-mono">{{ $quote->number }}</span></p>
         <h1 id="quote-heading" class="mt-1 text-3xl font-bold">
-            @if ($job) You're booked, {{ strtok($quote->customer->name, ' ') }}
+            @if ($job?->status === 'cancelled') Booking cancelled
+            @elseif ($job) You're booked, {{ strtok($quote->customer->name, ' ') }}
             @elseif ($quote->status === 'declined') Quote declined
             @else Your quote, {{ strtok($quote->customer->name, ' ') }}
             @endif
         </h1>
 
-        @if ($job)
+        @if ($job?->status === 'cancelled')
+            <div class="card mt-6 p-6" role="status">
+                <p class="font-heading text-xl font-semibold text-foreground">{{ $job->scheduled_date->format('l, F j') }} is cancelled</p>
+                <p class="mt-1 text-muted-foreground">Job <span class="font-mono">{{ $job->number }}</span>, cancelled {{ $job->cancelled_at?->format('M j') }}.</p>
+                @php($paid = $job->payments->firstWhere('status', 'paid'))
+                @php($refunded = $job->payments->firstWhere('status', 'refunded'))
+                @if ($paid)
+                    <p class="mt-4 text-sm">Your ₱{{ number_format($paid->amount, 2) }} deposit will be refunded. We'll text you when it's done.</p>
+                @elseif ($refunded)
+                    <p class="mt-4 text-sm">Your ₱{{ number_format($refunded->amount, 2) }} deposit was refunded on {{ $refunded->refunded_at?->format('M j') }}.</p>
+                @endif
+                <a href="{{ route('home') }}#estimate" class="btn-primary mt-5">Book a new service</a>
+            </div>
+        @elseif ($job && $changing)
+            <h2 class="mt-8 text-xl font-semibold">Pick a new date and time</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Currently {{ $job->scheduled_date->format('D, M j') }}, {{ $job->slot }}.</p>
+            @include('livewire.partials.slot-picker', ['days' => $this->days, 'date' => $date, 'period' => $period])
+            @error('period') <p class="field-error mt-3" role="alert">{{ $message }}</p> @enderror
+            <div class="mt-5 flex flex-wrap gap-3">
+                <button type="button" wire:click="reschedule" class="btn-primary" wire:loading.attr="disabled" wire:target="reschedule" @disabled(! $date || ! $period)>Move my booking</button>
+                <button type="button" wire:click="$set('changing', false)" class="btn-ghost">Keep current slot</button>
+            </div>
+        @elseif ($job)
             <div class="card mt-6 p-6" role="status">
                 <div class="flex items-start gap-4">
                     <span class="grid size-12 shrink-0 place-items-center rounded-full bg-green-50 text-success"><x-lucide name="check-circle" class="size-7" /></span>
@@ -36,8 +59,18 @@
                         @endif
                         @if ($job->status === 'completed' && $job->receipt_number)
                             <a href="{{ $job->receiptUrl() }}" class="btn-primary mt-5">View receipt</a>
+                        @elseif ($this->canChange)
+                            @if (session('booking-moved'))
+                                <p class="mt-4 text-sm font-semibold text-success">{{ session('booking-moved') }}</p>
+                            @endif
+                            <div class="mt-5 flex flex-wrap gap-2">
+                                <button type="button" wire:click="startReschedule" class="btn-ghost">Reschedule</button>
+                                <button type="button" wire:click="cancelBooking" wire:confirm="Cancel this booking?{{ $job->depositPaid() > 0 ? ' Your deposit will be refunded.' : '' }}" class="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-4 text-sm font-semibold text-red-700 hover:bg-red-50">Cancel booking</button>
+                            </div>
+                            <p class="mt-2 text-xs text-muted-foreground">You can change this online until {{ $this->deadline->format('D, M j, g:i A') }}.</p>
+                            @error('booking') <p class="field-error" role="alert">{{ $message }}</p> @enderror
                         @else
-                            <p class="mt-4 text-sm text-muted-foreground">We sent a confirmation by SMS. To reschedule, call {{ config('business.phone') }}.</p>
+                            <p class="mt-4 text-sm text-muted-foreground">To change this booking, call {{ config('business.phone') }}.</p>
                         @endif
                     </div>
                 </div>
@@ -49,30 +82,7 @@
             <h2 class="mt-8 text-xl font-semibold">Pick a date and time</h2>
             <p class="mt-1 text-sm text-muted-foreground">Morning is 8am to 12nn, afternoon is 1pm to 5pm.</p>
 
-            <div class="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Available slots">
-                @forelse ($this->days as $day)
-                    <div wire:key="day-{{ $day['date'] }}" class="card p-4">
-                        <p class="font-heading font-semibold text-foreground">{{ $day['label'] }}</p>
-                        <div class="mt-3 grid grid-cols-2 gap-2">
-                            @foreach ($day['slots'] as $slotKey => $left)
-                                @php($selected = $date === $day['date'] && $period === $slotKey)
-                                <button type="button"
-                                    role="radio"
-                                    aria-checked="{{ $selected ? 'true' : 'false' }}"
-                                    aria-label="{{ $day['label'] }}, {{ \App\Models\Inquiry::SLOTS[$slotKey] }}, {{ $left === 0 ? 'full' : $left.' left' }}"
-                                    wire:click="pick('{{ $day['date'] }}', '{{ $slotKey }}')"
-                                    @disabled($left === 0)
-                                    class="flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-lg border px-2 py-1.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 {{ $selected ? 'border-primary bg-primary text-white' : 'border-slate-300 bg-white text-ink hover:bg-muted' }}">
-                                    {{ ucfirst($slotKey) }}
-                                    <span class="text-xs font-normal {{ $selected ? 'text-blue-100' : '' }}">{{ $left === 0 ? 'Full' : ($left === 1 ? '1 spot left' : 'Open') }}</span>
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-muted-foreground">No open slots right now. Please call {{ config('business.phone') }}.</p>
-                @endforelse
-            </div>
+            @include('livewire.partials.slot-picker', ['days' => $this->days, 'date' => $date, 'period' => $period])
 
             {{-- Mobile: keep the booking button in reach once a slot is picked --}}
             @if ($date && $period)

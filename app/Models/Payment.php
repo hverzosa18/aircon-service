@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 class Payment extends Model
 {
-    public const STATUSES = ['pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'cancelled' => 'Cancelled'];
+    public const STATUSES = ['pending' => 'Pending', 'paid' => 'Paid', 'refunded' => 'Refunded', 'failed' => 'Failed', 'cancelled' => 'Cancelled'];
 
     public const METHODS = ['gcash' => 'GCash', 'paymaya' => 'Maya', 'grab_pay' => 'GrabPay', 'card' => 'Card'];
 
@@ -21,7 +21,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'paid_at' => 'datetime'];
+        return ['amount' => 'decimal:2', 'paid_at' => 'datetime', 'refunded_at' => 'datetime'];
     }
 
     protected static function booted(): void

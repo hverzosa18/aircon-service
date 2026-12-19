@@ -33,6 +33,10 @@ class JobService
 
     public function complete(JobOrder $job, string $paymentMethod, float $amountPaid, ?string $signaturePath = null, ?string $signedBy = null): void
     {
+        if ($job->status === 'cancelled') {
+            throw new \RuntimeException('This job was cancelled.');
+        }
+
         if ($job->status === 'completed') {
             throw new RuntimeException('Job is already completed.');
         }

@@ -21,7 +21,7 @@ class AccountController extends Controller
         return view('portal.account', [
             'customer' => $customer,
             'upcoming' => $customer->jobOrders->whereIn('status', ['scheduled', 'in_progress'])->sortBy('scheduled_date'),
-            'past' => $customer->jobOrders->where('status', 'completed'),
+            'past' => $customer->jobOrders->whereIn('status', ['completed', 'cancelled'])->sortByDesc(fn ($job) => $job->completed_at ?? $job->cancelled_at ?? $job->scheduled_date),
             'openQuotes' => $customer->quotes->where('status', 'sent'),
             'reminder' => $customer->reminders()->whereIn('status', ['pending', 'sent'])->latest('due_on')->first(),
             'interval' => $reminders->intervalFor($customer),

@@ -42,6 +42,7 @@ class JobOrder extends Model
             'amount_paid' => 'decimal:2',
             'paid_at' => 'datetime',
             'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'confirmation_sent_at' => 'datetime',
         ];
     }

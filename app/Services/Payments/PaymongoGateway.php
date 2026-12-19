@@ -39,6 +39,28 @@ class PaymongoGateway implements PaymentGateway
         return [$response['id'], $response['attributes']['checkout_url']];
     }
 
+    /** https://developers.paymongo.com/reference/create-a-refund */
+    public function refund(Payment $payment, string $note): string
+    {
+        if (! $payment->provider_payment_id) {
+            throw new \RuntimeException('PayMongo payment ID is missing, so this payment cannot be refunded automatically. Refund it in the PayMongo dashboard and record it here.');
+        }
+
+        return Http::withBasicAuth((string) config('services.payments.paymongo_secret_key'), '')
+            ->acceptJson()
+            ->timeout(20)
+            ->post('https://api.paymongo.com/refunds', [
+                'data' => ['attributes' => [
+                    'amount' => (int) round((float) $payment->amount * 100),
+                    'payment_id' => $payment->provider_payment_id,
+                    'reason' => 'requested_by_customer',
+                    'notes' => mb_substr($note, 0, 255),
+                ]],
+            ])
+            ->throw()
+            ->json('data.id');
+    }
+
     /** Checks the Paymongo-Signature header: t=<timestamp>,te=<test sig>,li=<live sig>. */
     public static function verifySignature(string $header, string $payload, string $secret, int $toleranceSeconds = 300): bool
     {
