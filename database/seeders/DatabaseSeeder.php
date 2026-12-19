@@ -87,8 +87,13 @@ class DatabaseSeeder extends Seeder
             Discount::updateOrCreate(['name' => $discount['name']], $discount);
         }
 
-        foreach (['Juan Dela Cruz', 'Mark Santos', 'Rico Reyes'] as $name) {
-            Technician::firstOrCreate(['name' => $name]);
+        // Local test logins for the technician app (/tech). Change before going live.
+        foreach (['Juan Dela Cruz' => 'juan', 'Mark Santos' => 'mark', 'Rico Reyes' => 'rico'] as $name => $handle) {
+            $user = User::firstOrCreate(
+                ['email' => "{$handle}@example.com"],
+                ['name' => $name, 'password' => 'password', 'role' => 'technician'],
+            );
+            Technician::updateOrCreate(['name' => $name], ['user_id' => $user->id]);
         }
     }
 }

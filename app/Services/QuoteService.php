@@ -53,21 +53,27 @@ class QuoteService
         $this->sms->send(
             $quote->customer->phone,
             sprintf(
-                'Hi %s, your aircon service quote %s is PHP %s.%s Reply to this number to book a slot.',
+                'Hi %s, your aircon service quote %s is PHP %s.%s View it and pick your slot: %s',
                 strtok($quote->customer->name, ' '),
                 $quote->number,
                 number_format((float) $quote->total, 2),
                 $quote->has_diagnostic ? ' Repair parts/labor are quoted on site.' : '',
+                $quote->publicUrl(),
             ),
             $quote,
         );
     }
 
     /** Book an accepted quote into a slot with a technician and send the SMS confirmation. */
-    public function book(Quote $quote, string $date, string $slot, ?int $technicianId, bool $sendSms = true): JobOrder
+    public function book(Quote $quote, string $date, string $slot, ?int $technicianId, bool $sendSms = true, string $bookedBy = 'admin'): JobOrder
     {
-        $job = DB::transaction(function () use ($quote, $date, $slot, $technicianId) {
+        $job = DB::transaction(function () use ($quote, $date, $slot, $technicianId, $bookedBy) {
+            if ($quote->jobOrder()->exists()) {
+                throw new \RuntimeException('This quote is already booked.');
+            }
+
             $job = JobOrder::create([
+                'booked_by' => $bookedBy,
                 'quote_id' => $quote->id,
                 'customer_id' => $quote->customer_id,
                 'technician_id' => $technicianId,

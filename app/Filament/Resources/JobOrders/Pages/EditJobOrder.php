@@ -5,6 +5,7 @@ namespace App\Filament\Resources\JobOrders\Pages;
 use App\Filament\Resources\JobOrders\JobOrderResource;
 use App\Filament\Resources\Quotes\QuoteResource;
 use App\Models\JobOrder;
+use App\Services\JobService;
 use App\Services\QuoteService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -42,17 +43,23 @@ class EditJobOrder extends EditRecord
                 ->color('success')
                 ->visible(fn () => in_array($this->record->status, ['scheduled', 'in_progress']))
                 ->fillForm(fn () => ['amount_paid' => $this->record->amountDue(), 'payment_method' => 'cash'])
-                ->modalDescription('Unapproved on-site charges are not included in the amount due.')
+                ->modalDescription('Unapproved on-site charges are dropped. The customer gets a receipt link by SMS.')
                 ->schema([
                     Select::make('payment_method')->options(JobOrder::PAYMENT_METHODS)->required(),
                     TextInput::make('amount_paid')->numeric()->prefix('₱')->required(),
                 ])
-                ->action(function (array $data) {
-                    $this->record->update($data + ['status' => 'completed', 'paid_at' => now(), 'completed_at' => now()]);
-                    $this->record->quote?->inquiry?->update(['status' => 'closed']);
+                ->action(function (array $data, JobService $jobs) {
+                    $jobs->complete($this->record, $data['payment_method'], (float) $data['amount_paid']);
+                    $this->record->refresh();
                     $this->refreshFormData(['status', 'payment_method', 'amount_paid', 'paid_at']);
                     Notification::make()->title('Job completed')->success()->send();
                 }),
+            Action::make('receipt')
+                ->label('Receipt')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->visible(fn () => (bool) $this->record->receipt_number)
+                ->url(fn () => $this->record->receiptUrl(), shouldOpenInNewTab: true),
             Action::make('openQuote')
                 ->label('View quote')
                 ->color('gray')

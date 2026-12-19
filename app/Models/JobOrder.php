@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class JobOrder extends Model
 {
@@ -33,6 +34,9 @@ class JobOrder extends Model
         return [
             'scheduled_date' => 'date',
             'checklist' => 'array',
+            'photos' => 'array',
+            'started_at' => 'datetime',
+            'extras_approved_at' => 'datetime',
             'quoted_total' => 'decimal:2',
             'extra_total' => 'decimal:2',
             'amount_paid' => 'decimal:2',
@@ -45,11 +49,22 @@ class JobOrder extends Model
     protected static function booted(): void
     {
         static::creating(function (JobOrder $job) {
+            $job->token ??= Str::random(32);
             $job->number ??= 'JO-'.now()->format('ym').'-'.str_pad((string) (static::max('id') + 1), 4, '0', STR_PAD_LEFT);
             $job->checklist ??= collect(self::DEFAULT_CHECKLIST)
                 ->map(fn ($task) => ['task' => $task, 'done' => false])
                 ->all();
         });
+    }
+
+    public function receiptUrl(): string
+    {
+        return route('receipt.show', $this->token);
+    }
+
+    public function pendingExtras(): HasMany
+    {
+        return $this->extras()->where('approved', false);
     }
 
     public function quote(): BelongsTo

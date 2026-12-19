@@ -2,7 +2,10 @@
 
 Laravel 13 + Filament 5 app for an aircon service shop. A customer sends an inquiry and sees an instant estimate, an admin turns it into a quote and books the job, and the technician's job order tracks the checklist, on-site charges and payment.
 
-This is **Phase 1 (MVP)** of the plan: inquiry form, price tables, instant estimate, admin booking, job orders and SMS confirmation.
+Built so far:
+
+- **Phase 1 (MVP)**: inquiry form, price tables, instant estimate, admin booking, job orders, SMS confirmation.
+- **Phase 2**: customer self-booking from the quote link, technician mobile view, on-site charges approved by customer signature, completion signature and receipt.
 
 ## Run it locally
 
@@ -18,7 +21,10 @@ php artisan serve
 ```
 
 - Public site and inquiry form: http://localhost:8000
-- Admin panel: http://localhost:8000/admin (seeded local account: `admin@example.com` / `password`; change it before going live)
+- Admin panel: http://localhost:8000/admin (seeded local account: `admin@example.com` / `password`)
+- Technician app: http://localhost:8000/tech (seeded local accounts: `juan@example.com`, `mark@example.com`, `rico@example.com`, password `password`)
+
+The seeded passwords are for local testing only. Change them before going live. SMS links use `APP_URL`, so set it to the public address of the site.
 
 Run the tests with `php artisan test`.
 
@@ -28,9 +34,13 @@ Run the tests with `php artisan test`.
 |---|---|---|
 | 1. Inquiry | `/` (Livewire `InquiryForm`) | Customer picks service, unit type, HP and quantity per unit, area, slot, photos. The estimate updates live. Customers are matched by phone number. |
 | 2. Quote | Admin > Inquiries > **Create quote** | Builds a draft quote from the price tables. Lines and totals are saved on the quote, so later price changes don't touch it. Admin can add add-ons or edit lines, then **Send by SMS**. |
-| 3. Booking | Admin > Quote > **Book job** | Pick date, slot and technician. Creates the job order and texts the confirmation. |
-| 4. Job order | Admin > Job orders | Checklist, on-site parts and labor (only lines marked *Customer approved* are billed), notes. |
-| 5. Payment | Job order > **Complete and record payment** | Cash, GCash or Maya, amount paid. |
+| 3. Booking | Customer: quote link `/quote/{token}`, or Admin > Quote > **Book job** | The customer picks an open half-day slot and accepts. Each slot holds as many jobs as there are active technicians (override with `BUSINESS_JOBS_PER_SLOT`); Sundays are closed. The office assigns a technician. |
+| 4. Job order | Technician: `/tech` on their phone | Today's and upcoming jobs, call and map buttons, checklist, before/after photos, on-site parts and labor. New charges stay pending until the customer signs to approve them. |
+| 5. Payment | Technician: **Complete job**, or Admin > Job order > **Complete and record payment** | Cash, GCash or Maya, amount received, customer signature. Unapproved charges are dropped. The customer gets a receipt link by SMS (`/receipt/{token}`, printable). |
+
+Technician logins are linked in Admin > Technicians (*Login for the technician app*). Technicians can only see their own jobs and cannot open the admin panel. Signatures are stored on the private disk and only shown on the receipt.
+
+Receipts are numbered `AR-…` and labelled as acknowledgement receipts. They are not BIR official receipts; issue those separately if your business needs them.
 
 ### Pricing engine
 
@@ -66,11 +76,10 @@ The public site follows the design system generated with the ui-ux-pro-max skill
 | Question | What Phase 1 assumes |
 |---|---|
 | One shop or multi-tenant? | One shop. |
-| Customer self-booking? | No; every booking goes through an admin (self-booking is Phase 2). |
+| Customer self-booking? | Yes from Phase 2, through the quote link after the admin has reviewed the quote. The admin can still book for the customer. |
 | Cleaning as a service? | Yes, General and Chemical cleaning are seeded and flagged for future reminders. |
 | Parts inventory? | Not tracked. On-site parts are free-text lines on the job order. |
 
 ## Next phases
 
-- **Phase 2**: customer self-booking, technician mobile view, on-site charges approval by the customer, signature, receipt.
 - **Phase 3**: cleaning reminders every 3 to 6 months, online deposits, reports, customer portal.

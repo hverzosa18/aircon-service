@@ -12,6 +12,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -70,6 +71,9 @@ class JobOrderResource extends Resource
                 TextEntry::make('due')->label('Total due')->weight('bold')->size('lg')
                     ->state(fn (?JobOrder $record) => $record ? '₱'.number_format($record->amountDue(), 2) : '—'),
                 TextEntry::make('confirmation_sent_at')->label('SMS confirmation')->since()->placeholder('Not sent'),
+                TextEntry::make('booked_by')->label('Booked by')->badge()->formatStateUsing(fn ($state) => $state === 'customer' ? 'Customer (online)' : 'Office'),
+                TextEntry::make('receipt_number')->label('Receipt')->placeholder('Not issued')
+                    ->url(fn (?JobOrder $record) => $record?->receipt_number ? $record->receiptUrl() : null, shouldOpenInNewTab: true),
             ])->visibleOn('edit'),
             Section::make('Checklist')->columnSpan(2)->schema([
                 Repeater::make('checklist')->hiddenLabel()
@@ -84,6 +88,10 @@ class JobOrderResource extends Resource
                 Select::make('payment_method')->options(JobOrder::PAYMENT_METHODS),
                 TextInput::make('amount_paid')->numeric()->prefix('₱'),
                 DateTimePicker::make('paid_at'),
+            ]),
+            Section::make('Photos')->columnSpanFull()->collapsible()->schema([
+                FileUpload::make('photos')->hiddenLabel()->multiple()->image()->disk('public')->directory('jobs')
+                    ->maxFiles(12)->maxSize(8192)->panelLayout('grid')->openable(),
             ]),
             Section::make('On-site charges')
                 ->description('Repair parts and labor found on site. Only approved lines are added to the amount due. Get the customer\'s OK before starting repair work.')
@@ -122,6 +130,8 @@ class JobOrderResource extends Resource
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => JobOrder::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => static::statusColor($state)),
+                TextColumn::make('booked_by')->label('Booked')->badge()->color('gray')
+                    ->formatStateUsing(fn ($state) => $state === 'customer' ? 'Online' : 'Office')->toggleable(),
                 TextColumn::make('payment_method')->label('Paid via')->placeholder('Unpaid')
                     ->formatStateUsing(fn ($state) => JobOrder::PAYMENT_METHODS[$state] ?? $state),
             ])

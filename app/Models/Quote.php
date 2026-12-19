@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Quote extends Model
 {
@@ -28,8 +29,14 @@ class Quote extends Model
     protected static function booted(): void
     {
         static::creating(function (Quote $quote) {
+            $quote->token ??= Str::random(32);
             $quote->number ??= 'Q-'.now()->format('ym').'-'.str_pad((string) (static::max('id') + 1), 4, '0', STR_PAD_LEFT);
         });
+    }
+
+    public function publicUrl(): string
+    {
+        return route('quote.show', $this->token);
     }
 
     public function inquiry(): BelongsTo

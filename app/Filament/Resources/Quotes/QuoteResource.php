@@ -64,6 +64,11 @@ class QuoteResource extends Resource
                 TextEntry::make('travel_fee')->money('PHP'),
                 TextEntry::make('discount_total')->label('Discounts')->money('PHP')->prefix('− '),
                 TextEntry::make('total')->money('PHP')->weight('bold')->size('lg'),
+                TextEntry::make('customer_link')->label('Customer link')
+                    ->state(fn (?Quote $record) => $record?->publicUrl())
+                    ->url(fn (?Quote $record) => $record?->publicUrl(), shouldOpenInNewTab: true)
+                    ->copyable()->color('primary')->size('sm')
+                    ->helperText('Sent with the SMS. The customer views the quote and picks a slot here.'),
                 TextEntry::make('totals_hint')->hiddenLabel()->color('gray')
                     ->state('Totals update when you save. Prices here are a snapshot and do not change when the price tables change.'),
             ])->visibleOn('edit'),

@@ -13,7 +13,7 @@
         @if ($submittedHasDiagnostic)
             <p class="mt-3 text-sm text-muted-foreground">Repair items include the diagnostic fee only. Parts and labor are shown to you on site before any work starts.</p>
         @endif
-        <p class="mt-6">We'll text you within business hours to confirm the final quote and your slot.</p>
+        <p class="mt-6">We'll check it and text you a link to your final quote within business hours. From there you can pick your date and time.</p>
         <button type="button" wire:click="startOver" class="btn-ghost mt-6">Send another inquiry</button>
     </div>
 @else

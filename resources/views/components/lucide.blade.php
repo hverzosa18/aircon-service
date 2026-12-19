@@ -18,6 +18,11 @@
     @case('wrench')<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>@break
     @case('clock')<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>@break
     @case('x')<path d="M18 6 6 18"/><path d="m6 6 12 12"/>@break
+    @case('chevron-left')<path d="m15 18-6-6 6-6"/>@break
+    @case('chevron-right')<path d="m9 18 6-6-6-6"/>@break
+    @case('map-pin')<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>@break
+    @case('printer')<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>@break
+    @case('play')<polygon points="6 3 20 12 6 21 6 3"/>@break
     @case('loader')<path d="M21 12a9 9 0 1 1-6.219-8.56"/>@break
 @endswitch
 </svg>

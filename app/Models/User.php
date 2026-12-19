@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -32,12 +32,19 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
-    /**
-     * Users are staff accounts created by an admin (there is no public sign-up),
-     * so every user may open the admin panel.
-     */
+    /** Only admins use the Filament panel; technicians use the mobile view at /tech. */
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return $this->isAdmin();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function technician(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Technician::class);
     }
 }
